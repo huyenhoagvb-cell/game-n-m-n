@@ -1,0 +1,190 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { CheckCircle, XCircle, Play, Pause, Music, Volume2 } from 'lucide-react';
+
+const App = () => {
+  const [selectedRow, setSelectedRow] = useState(null);
+  const [userInputs, setUserInputs] = useState(Array(10).fill(''));
+  const [revealed, setRevealed] = useState(Array(10).fill(false));
+  const [status, setStatus] = useState({}); // {rowId: 'correct' | 'wrong' | null}
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef(null);
+
+  // Dữ liệu ô chữ (Từ khóa dọc: ĐIỆN HÓA HỌC)
+  const crosswordData = [
+    { id: 1, question: "Kim loại thường được dùng làm dây dẫn điện, có màu đỏ đặc trưng.", answer: "DONG", verticalIndex: 0, length: 4 },
+    { id: 2, question: "Vật liệu chiếm đa số trong các công trình xây dựng, bị ăn mòn bởi môi trường.", answer: "KIMLOAI", verticalIndex: 1, length: 7 },
+    { id: 3, question: "Dung dịch dẫn điện cần thiết để xảy ra ăn mòn điện hóa.", answer: "DIENGIAI", verticalIndex: 2, length: 8 },
+    { id: 4, question: "Thành phần chính trong không khí gây ra sự ăn mòn hóa học.", answer: "NITROGEN", verticalIndex: 0, length: 8 },
+    { id: 5, question: "Hỗn hợp của sắt và các nguyên tố khác, ví dụ như thép.", answer: "HOPKIM", verticalIndex: 0, length: 6 },
+    { id: 6, question: "Quá trình kim loại nhường electron để trở thành ion dương.", answer: "OXIHOA", verticalIndex: 4, length: 6 },
+    { id: 7, question: "Cực xảy ra quá trình oxi hóa trong pin điện hóa.", answer: "ANOT", verticalIndex: 0, length: 4 },
+    { id: 8, question: "Loại hợp chất như sơn, dùng để bảo vệ bề mặt kim loại.", answer: "HUUCO", verticalIndex: 0, length: 5 },
+    { id: 9, question: "Ngành khoa học nghiên cứu về sự biến đổi chất, bao gồm sự ăn mòn.", answer: "HOC", verticalIndex: 1, length: 3 },
+    { id: 10, question: "Cực xảy ra quá trình khử trong pin điện hóa.", answer: "CATOT", verticalIndex: 0, length: 5 }
+  ];
+
+  const handleCheck = (index) => {
+    const currentInput = userInputs[index].toUpperCase().replace(/\s/g, '');
+    const correctAnswer = crosswordData[index].answer;
+    
+    if (currentInput === correctAnswer) {
+      setStatus({ ...status, [index]: 'correct' });
+      const newRevealed = [...revealed];
+      newRevealed[index] = true;
+      setRevealed(newRevealed);
+    } else {
+      setStatus({ ...status, [index]: 'wrong' });
+      setTimeout(() => setStatus({ ...status, [index]: null }), 1000);
+    }
+  };
+
+  const toggleMusic = () => {
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play().catch(() => {
+        // Handle autoplay block
+      });
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  // Tính toán vị trí hiển thị ô chữ để từ khóa dọc thẳng hàng
+  const maxOffset = Math.max(...crosswordData.map(d => d.verticalIndex));
+
+  return (
+    <div className="min-h-screen bg-[#001f3f] text-white p-4 font-sans flex flex-col items-center">
+      {/* Line 1: Tiêu đề */}
+      <h1 className="text-3xl font-bold text-red-600 mb-2 uppercase text-center drop-shadow-lg">
+        KHỞI ĐỘNG BÍ ẨN HÓA HỌC
+      </h1>
+
+      {/* Line 2: Lời dẫn từ Cô Huyền */}
+      <div className="flex items-center gap-4 mb-4 bg-white/10 p-3 rounded-full border border-blue-400">
+        <span className="text-lg font-medium italic">Lời dẫn từ Cô Huyền</span>
+        <button 
+          onClick={toggleMusic}
+          className="bg-red-600 hover:bg-red-700 p-2 rounded-full transition-all active:scale-95 flex items-center gap-2"
+        >
+          {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+          <span className="text-xs uppercase font-bold">Bật Nhạc</span>
+        </button>
+        <audio 
+          ref={audioRef} 
+          loop 
+          src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" // Link nhạc mẫu
+        />
+      </div>
+
+      {/* Line 3: Từ khóa dọc */}
+      <div className="mb-8 p-2 bg-yellow-400 text-black font-bold rounded shadow-md border-2 border-yellow-600">
+        Tìm từ chìa khóa hàng dọc liên quan đến ĂN MÒN KIM LOẠI
+      </div>
+
+      {/* Grid Ô chữ */}
+      <div className="flex flex-col gap-2 mb-10 overflow-x-auto w-full max-w-4xl p-4">
+        {crosswordData.map((row, rowIndex) => (
+          <div 
+            key={row.id} 
+            className="flex items-center gap-2 cursor-pointer group"
+            onClick={() => setSelectedRow(rowIndex)}
+          >
+            {/* Số thứ tự trong vòng tròn đỏ */}
+            <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center font-bold shrink-0 border-2 border-white shadow-lg">
+              {row.id}
+            </div>
+
+            {/* Các ô chữ hàng ngang */}
+            <div 
+              className="flex"
+              style={{ marginLeft: `${(maxOffset - row.verticalIndex) * 44}px` }}
+            >
+              {Array.from({ length: row.length }).map((_, charIndex) => {
+                const isVerticalChar = charIndex === row.verticalIndex;
+                const isRevealed = revealed[rowIndex];
+                const char = isRevealed ? row.answer[charIndex] : '';
+
+                return (
+                  <div
+                    key={charIndex}
+                    className={`
+                      w-10 h-10 border border-white flex items-center justify-center font-bold text-xl transition-all duration-300
+                      ${isVerticalChar ? 'bg-yellow-400 text-black' : 'bg-green-800 text-white'}
+                      ${selectedRow === rowIndex ? 'ring-2 ring-blue-400 z-10 scale-105 shadow-xl' : ''}
+                    `}
+                  >
+                    {char}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Khu vực tương tác câu hỏi */}
+      {selectedRow !== null && (
+        <div className="fixed bottom-0 left-0 w-full bg-slate-800 p-6 border-t-4 border-blue-500 shadow-2xl animate-in slide-in-from-bottom duration-300">
+          <div className="max-w-4xl mx-auto flex flex-col gap-4">
+            <div className="text-xl font-semibold border-l-4 border-red-500 pl-4">
+              Hàng ngang số {crosswordData[selectedRow].id}: {crosswordData[selectedRow].question} 
+              <span className="text-blue-400 ml-2 italic">({crosswordData[selectedRow].length} chữ cái)</span>
+            </div>
+
+            {!revealed[selectedRow] ? (
+              <div className="flex items-center gap-4">
+                <input
+                  type="text"
+                  placeholder="Nhập đáp án của bạn..."
+                  className="flex-1 p-3 rounded bg-white text-black text-lg focus:outline-none focus:ring-4 focus:ring-yellow-400 uppercase"
+                  value={userInputs[selectedRow]}
+                  onChange={(e) => {
+                    const newInputs = [...userInputs];
+                    newInputs[selectedRow] = e.target.value;
+                    setUserInputs(newInputs);
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleCheck(selectedRow)}
+                />
+                <button
+                  onClick={() => handleCheck(selectedRow)}
+                  className={`
+                    px-8 py-3 rounded-lg font-bold text-lg transition-all flex items-center gap-2
+                    ${status[selectedRow] === 'correct' ? 'bg-green-500' : 'bg-blue-600 hover:bg-blue-700'}
+                    ${status[selectedRow] === 'wrong' ? 'animate-bounce bg-red-500' : ''}
+                  `}
+                >
+                  Kiểm tra
+                </button>
+              </div>
+            ) : (
+              <div className="text-green-400 flex items-center gap-2 font-bold text-xl animate-pulse">
+                <CheckCircle /> Đã hoàn thành!
+              </div>
+            )}
+
+            {/* Hiệu ứng phản hồi */}
+            {status[selectedRow] === 'correct' && (
+               <div className="text-green-400 font-bold animate-bounce flex items-center gap-2">
+                 <CheckCircle size={24} /> Chính xác! Bạn giỏi quá!
+               </div>
+            )}
+            {status[selectedRow] === 'wrong' && (
+               <div className="text-red-400 font-bold flex items-center gap-2">
+                 <XCircle size={24} /> Chưa đúng rồi, thử lại nhé!
+               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Overlay hướng dẫn khi chưa chọn row */}
+      {selectedRow === null && (
+        <div className="text-blue-300 italic animate-pulse mt-4">
+          Nhấp vào một hàng ngang bất kỳ để xem câu hỏi...
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
